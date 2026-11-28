@@ -102,22 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lockPriceEdit: false,
 };
 
-const PLAYER_NAMES = [
-  "Alessandro Neri",
-  "Luca Bianchi",
-  "Matteo Ferrari",
-  "Davide Costa",
-  "Giorgio Sala",
-  "Paolo Greco",
-  "Marta Riva",
-  "Chiara Moro",
-  "Simone Villa",
-  "Andrea Pini",
-  "Filippo Bruno",
-  "Nicola Gatti",
-];
 
-const uid = (p: string, n: number) => `${p}-${n.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
 export function buildSeed(): DB {
   const rand = rng(20250902);
