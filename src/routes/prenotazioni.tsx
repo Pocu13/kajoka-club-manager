@@ -429,7 +429,7 @@ function BookingsPage() {
                       </button>
                     );
                   })}
-      </div>
+
                   {isToday && now >= OPEN_FROM && now <= OPEN_TO && (
                     <div
                       className="pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] bg-primary"
@@ -442,7 +442,7 @@ function BookingsPage() {
           })}
         </div>
       </Panel>
-
+  </div>
       <Panel className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
         <div>
           <div className="label-caps text-muted-foreground">Occupazione {family}</div>
