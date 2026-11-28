@@ -255,7 +255,7 @@ export function buildSeed(): DB {
     users,
     products,
     courts: COURTS,
-    sessions[]
+    sessions: [],
     bookings: buildBookings(),
     movements,
     transactions,
