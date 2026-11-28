@@ -63,6 +63,7 @@ function createCleanDB(source?: DB): DB {
     transactions: [],
     settings: source?.settings ?? seed.settings,
     currentUserId: null,
+    demoDataLoaded: false,
   };
 }
 
