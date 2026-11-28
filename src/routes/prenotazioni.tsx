@@ -83,6 +83,7 @@ function BookingsPage() {
   const [dayOffset, setDayOffset] = useState(0);
   const [now, setNow] = useState(() => minutesNow());
   const [detail, setDetail] = useState<string | null>(null);
+  const timelineScrollRef = useRef<HTMLDivElement>(null);
   const [operationalBookingId, setOperationalBookingId] = useState<string | null>(null);
   const [historicalBookingId, setHistoricalBookingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormInit | null>(null);
