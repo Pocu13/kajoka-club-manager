@@ -91,9 +91,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col border-r border-border bg-surface lg:flex">
         <div className="flex items-center gap-3 px-6 py-6">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-primary/15 text-xl font-black text-primary glow-primary">
-            K
-          </div>
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+  <img
+    src="/logo.png"
+    alt="Kajoka"
+    className="size-full object-contain"
+  />
+</div>
           <span className="font-display text-2xl font-bold tracking-tight">KAJOKA</span>
         </div>
 
