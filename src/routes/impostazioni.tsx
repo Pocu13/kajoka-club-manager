@@ -100,9 +100,7 @@ function SettingsPage() {
     }
   };
   return (
-                  <Btn variant="outline" onClick={addDemoData}>
-                <Database className="size-4" /> Aggiungi dati demo
-              </Btn>
+                 
     <div className="space-y-5">
       <PageHeader
         title="Impostazioni"
@@ -398,6 +396,9 @@ function SettingsPage() {
               </Btn>
               <Btn variant="outline" onClick={() => setImportOpen(true)}>
                 <Upload className="size-4" /> Importa backup
+              </Btn>
+                            <Btn variant="outline" onClick={addDemoData}>
+                <Database className="size-4" /> Aggiungi dati demo
               </Btn>
               <Btn variant="danger" onClick={() => setResetOpen(true)}>
                                 <RotateCcw className="size-4" /> Ripristina Dati
