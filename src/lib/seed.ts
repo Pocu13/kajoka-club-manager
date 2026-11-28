@@ -4,7 +4,6 @@ import type {
   DB,
   Movement,
   Product,
-  Session,
   Settings,
   Transaction,
   User,
@@ -248,7 +247,7 @@ export function buildSeed(): DB {
     });
   }
 
-   const sessions: Session[] = [];
+  
 
   return {
     version: 1,
