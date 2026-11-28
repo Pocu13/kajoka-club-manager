@@ -1835,6 +1835,7 @@ export const staff = {
 
 /* -------------------------------- settings -------------------------------- */
 
+
 export const config = {
   save(patch: Partial<Settings>) {
     set((d) => {
@@ -1861,6 +1862,100 @@ export const config = {
       return false;
     }
   },
+  addDemoData(): boolean {
+    const demo = buildSeed();
+    let added = false;
+
+    set((d) => {
+      if (d.demoDataLoaded) return;
+
+      const mergeById = <T extends { id: string }>(
+        current: T[],
+        incoming: T[],
+      ): T[] => {
+        const ids = new Set(current.map((item) => item.id));
+        return [
+          ...current,
+          ...incoming.filter((item) => !ids.has(item.id)),
+        ];
+      };
+
+      // Aggiunge gli elementi mancanti senza sovrascrivere quelli esistenti.
+      d.users = mergeById(d.users, demo.users);
+      d.products = mergeById(d.products, demo.products);
+      d.courts = mergeById(d.courts, demo.courts);
+
+      // Evita di creare partite demo su campi già occupati.
+      const activeCourts = new Set(
+        d.sessions
+          .filter((session) => !session.closed)
+          .map((session) => session.courtId),
+      );
+
+      const demoSessions = demo.sessions.map((session, index) => ({
+        ...session,
+        id: `demo-session-${index + 1}`,
+      }));
+
+      d.sessions = mergeById(
+        d.sessions,
+        demoSessions.filter((session) => !activeCourts.has(session.courtId)),
+      );
+
+      // Evita conflitti tra prenotazioni demo e prenotazioni reali.
+      const today = new Date();
+      const todayKey =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+      const activeSessionCourtsToday = new Set(
+        d.sessions
+          .filter(
+            (session) =>
+              !session.closed &&
+              new Date(session.startedAt).toDateString() === today.toDateString(),
+          )
+          .map((session) => session.courtId),
+      );
+
+      const safeBookings = demo.bookings.filter((booking) => {
+        if (d.bookings.some((existing) => existing.id === booking.id)) {
+          return false;
+        }
+
+        if (
+          booking.date === todayKey &&
+          activeSessionCourtsToday.has(booking.courtId)
+        ) {
+          return false;
+        }
+
+        return !d.bookings.some(
+          (existing) =>
+            !existing.cancelled &&
+            !booking.cancelled &&
+            existing.courtId === booking.courtId &&
+            existing.date === booking.date &&
+            overlaps(
+              toMin(existing.start),
+              toMin(existing.end),
+              toMin(booking.start),
+              toMin(booking.end),
+            ),
+        );
+      });
+
+      d.bookings = [...d.bookings, ...safeBookings];
+
+      // Aggiunge storico POS e movimenti senza duplicare gli ID.
+      d.movements = mergeById(d.movements, demo.movements);
+      d.transactions = mergeById(d.transactions, demo.transactions);
+
+      d.demoDataLoaded = true;
+      added = true;
+    });
+
+    return added;
+  },
   reset() {
     const cleanDB = createCleanDB();
     set((d) => {
@@ -1868,6 +1963,7 @@ export const config = {
     });
   },
 };
+
 
 export type StockState = "ok" | "sottoscorta" | "esaurito";
 
