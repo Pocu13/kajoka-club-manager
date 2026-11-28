@@ -221,5 +221,5 @@ export interface DB {
   transactions: Transaction[];
   settings: Settings;
   currentUserId: string | null;
-    demoDataLoaded?: boolean;
+  demoDataLoaded?: boolean;
 }
