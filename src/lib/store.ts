@@ -1885,22 +1885,7 @@ export const config = {
       d.products = mergeById(d.products, demo.products);
       d.courts = mergeById(d.courts, demo.courts);
 
-      // Evita di creare partite demo su campi già occupati.
-      const activeCourts = new Set(
-        d.sessions
-          .filter((session) => !session.closed)
-          .map((session) => session.courtId),
-      );
-
-      const demoSessions = demo.sessions.map((session, index) => ({
-        ...session,
-        id: `demo-session-${index + 1}`,
-      }));
-
-      d.sessions = mergeById(
-        d.sessions,
-        demoSessions.filter((session) => !activeCourts.has(session.courtId)),
-      );
+    
 
       // Evita conflitti tra prenotazioni demo e prenotazioni reali.
       const today = new Date();
