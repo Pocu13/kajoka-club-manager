@@ -104,7 +104,29 @@ function BookingsPage() {
   const day = new Date(today.getTime() + dayOffset * 86400000);
   const date = dateKey(day);
   const isToday = dayOffset === 0;
+  useEffect(() => {
+    if (!isToday) return;
 
+    const frame = window.requestAnimationFrame(() => {
+      const container = timelineScrollRef.current;
+      if (!container) return;
+
+      const currentMinute = Math.min(
+        OPEN_TO,
+        Math.max(OPEN_FROM, minutesNow()),
+      );
+
+      const currentPosition =
+        12 + 150 + (currentMinute - OPEN_FROM) * PPM;
+
+      container.scrollTo({
+        left: Math.max(0, currentPosition - container.clientWidth * 0.55),
+        behavior: "smooth",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [dayOffset, family, isToday]);
   const courts = courtsOf(db.courts, family);
   const dayBookings = useMemo(
     () => db.bookings.filter((b) => b.date === date && !b.cancelled),
@@ -302,7 +324,8 @@ function BookingsPage() {
         </span>
       </Panel>
 
-      <Panel className="overflow-x-auto p-3">
+            <div ref={timelineScrollRef} className="overflow-x-auto rounded-xl">
+        <Panel className="p-3">
         <div style={{ width: TRACK + 150 }} className="space-y-3">
           <div className="flex items-end gap-3">
             <div className="w-[138px] shrink-0" />
@@ -406,7 +429,7 @@ function BookingsPage() {
                       </button>
                     );
                   })}
-
+      </div>
                   {isToday && now >= OPEN_FROM && now <= OPEN_TO && (
                     <div
                       className="pointer-events-none absolute top-0 bottom-0 z-10 w-[2px] bg-primary"
