@@ -248,48 +248,14 @@ export function buildSeed(): DB {
     });
   }
 
-  transactions.sort((a, b) => b.ts.localeCompare(a.ts));
-  movements.sort((a, b) => b.ts.localeCompare(a.ts));
-
-  // Two live sessions
-  const mk = (courtId: string, mins: number, names: string[], mode: "campo" | "giocatore", total: number): Session => {
-    const started = new Date(now.getTime() - mins * 60000);
-    return {
-      id: uid("s", 1),
-      courtId,
-      startedAt: started.toISOString(),
-      durationMin: 90,
-      pricingMode: mode,
-      total,
-      players: names.map((n, i) => ({
-        id: `g${i + 1}`,
-        name: n,
-        quota: Math.round((total / names.length) * 100) / 100,
-        paid: i < names.length - 2,
-        extras: [],
-      })),
-      closed: false,
-    };
-  };
-
-  const sessions: Session[] = [
-    mk("c-padel-2", 45, PLAYER_NAMES.slice(0, 4), "giocatore", 40),
-    mk("c-padel-1", 20, PLAYER_NAMES.slice(4, 8), "giocatore", 40),
-    mk("c-tennis-1", 35, PLAYER_NAMES.slice(8, 10), "giocatore", 24),
-    mk("c-beach-2", 10, PLAYER_NAMES.slice(6, 10), "campo", 30),
-  ];
-  const s0 = sessions[0]!;
-  s0.players[2]!.extras = [
-    { productId: products[0]!.id, name: products[0]!.name, qty: 1, price: 1.5, cost: 0.35 },
-    { productId: products[19]!.id, name: products[19]!.name, qty: 1, price: 6, cost: 3.8 },
-  ];
+   const sessions: Session[] = [];
 
   return {
     version: 1,
     users,
     products,
     courts: COURTS,
-    sessions,
+    sessions[]
     bookings: buildBookings(),
     movements,
     transactions,
