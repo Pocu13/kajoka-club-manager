@@ -346,7 +346,7 @@ function BookingsPage() {
             const rows = dayBookings.filter((b) => b.courtId === court.id);
             return (
               <div key={court.id} className="flex items-stretch gap-3">
-                <div className="flex w-[138px] shrink-0 flex-col justify-center rounded-lg border border-border bg-surface-container px-3 py-3">
+              <div className="sticky left-0 z-20 flex w-[138px] shrink-0 flex-col justify-center rounded-lg border border-border bg-surface-container px-3 py-3">
                   <span className="font-display text-lg font-bold uppercase">{court.name}</span>
                   <span className="mono text-[11px] text-muted-foreground">
                     {eur(court.hourlyPrice)}/ora
