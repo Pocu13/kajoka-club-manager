@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Download, RotateCcw, Save, Upload } from "lucide-react";
+import { Database, Download, RotateCcw, Save, Upload } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import {
   Badge,
@@ -90,8 +90,17 @@ function SettingsPage() {
     URL.revokeObjectURL(url);
     toast.success("Backup esportato");
   };
+  const addDemoData = () => {
+    const added = config.addDemoData();
 
+    if (added) {
+      toast.success("Dati demo aggiunti. I dati esistenti sono stati mantenuti.");
+    } else {
+      toast.info("I dati demo sono già stati aggiunti.");
+    }
+  };
   return (
+                 
     <div className="space-y-5">
       <PageHeader
         title="Impostazioni"
@@ -388,8 +397,11 @@ function SettingsPage() {
               <Btn variant="outline" onClick={() => setImportOpen(true)}>
                 <Upload className="size-4" /> Importa backup
               </Btn>
+                            <Btn variant="outline" onClick={addDemoData}>
+                <Database className="size-4" /> Aggiungi dati demo
+              </Btn>
               <Btn variant="danger" onClick={() => setResetOpen(true)}>
-                <RotateCcw className="size-4" /> Ripristina dati dimostrativi
+                                <RotateCcw className="size-4" /> Ripristina Dati
               </Btn>
             </div>
           </Panel>
@@ -444,7 +456,7 @@ function SettingsPage() {
       <Modal
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        title="Ripristina dati dimostrativi"
+               title="Ripristina Dati"
         footer={
           <>
             <Btn variant="subtle" onClick={() => setResetOpen(false)}>
@@ -463,9 +475,13 @@ function SettingsPage() {
           </>
         }
       >
-        <p className="text-sm text-muted-foreground">
-          Tutte le vendite, i movimenti e le modifiche fatte finora verranno sostituiti
-          dai dati dimostrativi iniziali. L&apos;operazione non è reversibile.
+                <p className="text-sm text-muted-foreground">
+          Questa operazione elimina tutti i dati inseriti e le personalizzazioni:
+          utenti aggiuntivi, prenotazioni, partite, vendite, movimenti, prodotti e
+          campi personalizzati e impostazioni modificate. Verranno ripristinati
+          l&apos;account amministratore predefinito, il catalogo prodotti e i campi
+          standard. Verrai disconnesso e dovrai accedere nuovamente con username
+          admin e password 1234. L&apos;operazione non è reversibile.
         </p>
       </Modal>
     </div>
