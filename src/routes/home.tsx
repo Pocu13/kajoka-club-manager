@@ -3,9 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
-  CalendarClock,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   RefreshCw,
   Users2,
@@ -25,12 +22,9 @@ import {
 import { courtSessions, useDB } from "@/lib/store";
 import {
   bookingAt,
-  currentBlock,
   dateKey,
   minutesNow,
   nextBooking,
-  OPEN_FROM,
-  OPEN_TO,
   toHHMM,
   toMin,
 } from "@/lib/bookings";
@@ -114,8 +108,6 @@ function HomePage() {
   const [now, setNow] = useState(() => new Date());
   const [pageHeight, setPageHeight] = useState<number | null>(null);
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
-  const [selectedBlockStart, setSelectedBlockStart] = useState<number | null>(null);
-  const [blockMenuOpen, setBlockMenuOpen] = useState(false);
 
   const pageRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -127,7 +119,7 @@ function HomePage() {
       setNow(new Date());
       setRomeHour(getRomeHour());
     };
-    const timer = window.setInterval(updateClock, 15_000);
+    const timer = window.setInterval(updateClock, 5_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -227,7 +219,7 @@ function HomePage() {
           src: "/images/mappa_diurna.png",
           alt: "Vista aerea diurna del circolo",
         }
-      : romeHour < 18
+          : romeHour < 18
         ? {
             src: "/images/mappa_pomeriggio.png",
             alt: "Vista aerea pomeridiana del circolo",
@@ -240,127 +232,51 @@ function HomePage() {
   const todayKey = dateKey(now);
   const currentMinute = minutesNow(now);
 
-  const block = useMemo(
-    () => currentBlock(db.bookings, todayKey, currentMinute),
-    [db.bookings, todayKey, currentMinute],
-  );
-
-  // I blocchi selezionabili seguono l'intervallo operativo configurato
-  // e includono anche gli orari di inizio delle prenotazioni.
-  const blockOptions = useMemo(() => {
-    const step = Math.max(15, db.settings.slotStep || 30);
-    const starts = new Set<number>();
-
-    for (let minute = OPEN_FROM; minute < OPEN_TO; minute += step) {
-      starts.add(minute);
-    }
-
-    starts.add(block.start);
-
-    db.bookings
-      .filter((booking) => !booking.cancelled && booking.date === todayKey)
-      .forEach((booking) => {
-        const start = toMin(booking.start);
-        if (start >= OPEN_FROM && start < OPEN_TO) starts.add(start);
-      });
-
-    return [...starts].sort((a, b) => a - b).map((start) => {
-      const startingBooking = db.bookings.find(
-        (booking) =>
-          !booking.cancelled &&
-          booking.date === todayKey &&
-          toMin(booking.start) === start,
-      );
-
-      const end = startingBooking
-        ? toMin(startingBooking.end)
-        : Math.min(OPEN_TO, start + step);
-
-      return {
-        start,
-        end,
-        label: toHHMM(start) + " – " + toHHMM(end),
-      };
-    });
-  }, [db.settings.slotStep, db.bookings, todayKey, block.start]);
-
-  const activeBlock =
-    (selectedBlockStart === null
-      ? null
-      : blockOptions.find((option) => option.start === selectedBlockStart)) ?? block;
-
-  const activeBlockIndex = blockOptions.findIndex(
-    (option) => option.start === activeBlock.start,
-  );
-
-  const moveBlock = (direction: -1 | 1) => {
-    const next = blockOptions[activeBlockIndex + direction];
-    if (!next) return;
-
-    setSelectedBlockStart(next.start);
-    setBlockMenuOpen(false);
-  };
-
-  const selectBlock = (value: string) => {
-    setSelectedBlockStart(Number(value));
-    setBlockMenuOpen(false);
-  };
-    // Recupera le sessioni che corrispondono al blocco selezionato.
-  // Le sessioni concluse vengono mostrate soltanto selezionando un blocco
-  // passato e non vengono considerate campi occupati.
+  // Ogni campo viene valutato sull'ora reale corrente, senza blocchi comuni.
+  // Una sessione aperta occupa il campo solo durante la sua durata prevista.
   const sessionByCourt = useMemo(() => {
     const sessions = new Map<string, Session>();
 
-    const isPastBlock = activeBlock.start < currentMinute;
-
     db.sessions.forEach((session) => {
-      const startedAt = new Date(session.startedAt);
+      if (session.closed) return;
 
+      const startedAt = new Date(session.startedAt);
       if (dateKey(startedAt) !== todayKey) return;
 
       const startMinute = minutesNow(startedAt);
       const endMinute = startMinute + session.durationMin;
 
-      const matchesBlock =
-        startMinute <= activeBlock.start &&
-        activeBlock.start < endMinute;
-
-      if (!matchesBlock) return;
-
-      if (!session.closed) {
-        sessions.set(session.courtId, session);
-        return;
-      }
-
-      if (isPastBlock && !sessions.has(session.courtId)) {
+      if (startMinute <= currentMinute && currentMinute < endMinute) {
         sessions.set(session.courtId, session);
       }
     });
 
     return sessions;
-  }, [db.sessions, todayKey, activeBlock.start, currentMinute]);
+  }, [db.sessions, todayKey, currentMinute]);
 
+  // Prenotazione in corso su ciascun campo, all'ora attuale.
   const bookingByCourt = useMemo(() => {
     const bookings = new Map<string, Booking>();
 
     db.courts.forEach((court) => {
-      const booking = bookingAt(db.bookings, court.id, todayKey, activeBlock.start);
+      const booking = bookingAt(db.bookings, court.id, todayKey, currentMinute);
       if (booking) bookings.set(court.id, booking);
     });
 
     return bookings;
-  }, [db.bookings, db.courts, todayKey, activeBlock.start]);
+  }, [db.bookings, db.courts, todayKey, currentMinute]);
 
+  // Se il campo è libero, individua la prima prenotazione futura.
   const nextBookingByCourt = useMemo(() => {
     const bookings = new Map<string, Booking>();
 
     db.courts.forEach((court) => {
-      const booking = nextBooking(db.bookings, court.id, todayKey, activeBlock.start);
+      const booking = nextBooking(db.bookings, court.id, todayKey, currentMinute);
       if (booking) bookings.set(court.id, booking);
     });
 
     return bookings;
-  }, [db.bookings, db.courts, todayKey, activeBlock.start]);
+  }, [db.bookings, db.courts, todayKey, currentMinute]);
 
   // Le sessioni concluse non occupano il campo.
   const occupied = db.courts.filter((c) => {
@@ -425,85 +341,7 @@ function HomePage() {
                 {free}/{db.courts.length} LIBERI
               </Badge>
 
-              {/* Navigazione blocchi */}
-              <div className="relative inline-flex items-center gap-1">
-                <Btn
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 w-8 px-0"
-                  aria-label="Blocco precedente"
-                  title="Blocco precedente"
-                  disabled={activeBlockIndex <= 0}
-                  onClick={() => moveBlock(-1)}
-                >
-                  <ChevronLeft className="size-4" />
-                </Btn>
-
-                <button
-                  type="button"
-                  aria-expanded={blockMenuOpen}
-                  aria-haspopup="listbox"
-                  onClick={() => setBlockMenuOpen((open) => !open)}
-                  className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <Badge tone="neutral" className="gap-1.5 cursor-pointer py-1.5">
-                    <CalendarClock className="size-3" />
-                    BLOCCO {activeBlock.label}
-                  </Badge>
-                </button>
-
-                <Btn
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 w-8 px-0"
-                  aria-label="Blocco successivo"
-                  title="Blocco successivo"
-                  disabled={
-                    activeBlockIndex < 0 ||
-                    activeBlockIndex >= blockOptions.length - 1
-                  }
-                  onClick={() => moveBlock(1)}
-                >
-                  <ChevronRight className="size-4" />
-                </Btn>
-
-                {blockMenuOpen && (
-                  <div className="absolute left-1/2 top-full z-40 mt-2 w-64 -translate-x-1/2 rounded-xl border border-border bg-surface p-3 shadow-2xl">
-                    <label className="block space-y-1.5">
-                      <span className="label-caps text-muted-foreground">
-                        Seleziona blocco orario
-                      </span>
-
-                      <Select
-                        autoFocus
-                        value={String(activeBlock.start)}
-                        onChange={(event) => selectBlock(event.target.value)}
-                      >
-                        {blockOptions.map((option) => (
-                          <option key={option.start} value={option.start}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </label>
-
-                    <Btn
-                      type="button"
-                      variant="subtle"
-                      size="sm"
-                      className="mt-2 w-full"
-                      onClick={() => {
-                        setSelectedBlockStart(null);
-                        setBlockMenuOpen(false);
-                      }}
-                    >
-                      Torna al blocco corrente
-                    </Btn>
-                  </div>
-                )}
-              </div>
+              <Badge tone="neutral">ORA {toHHMM(currentMinute)}</Badge>
             </div>
 
             <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
@@ -560,10 +398,6 @@ function HomePage() {
                   const activeSession = sessionByCourt.get(c.id);
                   const activeBooking = bookingByCourt.get(c.id);
                   const upcoming = nextBookingByCourt.get(c.id);
-                  const minsToNext = upcoming
-                    ? toMin(upcoming.start) - activeBlock.start
-                    : null;
-
                   const closedSession = activeSession?.closed === true;
 
                   const position = getCourtPosition(c);
@@ -573,9 +407,9 @@ function HomePage() {
                     : activeSession
                       ? "IN CORSO"
                       : activeBooking
-                        ? `PRENOTATO → ${activeBooking.end}`
-                        : minsToNext !== null && minsToNext <= 60
-                          ? `LIBERO · TRA ${minsToNext}′`
+                        ? `OCCUPATO FINO ${activeBooking.end}`
+                        : upcoming
+                          ? `PROSSIMA ${upcoming.start}`
                           : "LIBERO";
 
                   const highlighted = !!activeSession || !!activeBooking;
@@ -606,7 +440,7 @@ function HomePage() {
                           : "border-border-strong",
                       )}
                     >
-                      <span
+                                            <span
                         className={cn(
                           "shrink-0 rounded-full",
                           closedSession
@@ -625,7 +459,7 @@ function HomePage() {
                         {c.name}
                       </span>
 
-                      {!compactMap && (
+                      {(!compactMap || !!upcoming) && (
                         <span
                           className={cn(
                             "mono",
@@ -681,7 +515,7 @@ function HomePage() {
                           : s
                             ? "OCCUPATO"
                             : activeBooking
-                              ? "PRENOTATO"
+                              ? "OCCUPATO"
                               : "LIBERO"}
                       </Badge>
                     </div>
@@ -716,7 +550,7 @@ function HomePage() {
                       ) : (
                         <span className="text-muted-foreground">
                           {upcoming
-                            ? `Prossima ${upcoming.start}–${upcoming.end}`
+                            ? `Prossima prenotazione ore ${upcoming.start}`
                             : `${eur(c.hourlyPrice)} / ora`}
                         </span>
                       )}
