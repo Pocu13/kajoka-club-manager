@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Euro, Loader2, Pencil, Plus, Repeat, Trash2, Wand2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
